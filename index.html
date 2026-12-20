@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Iron Foundry · Hangar 07</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#10171e;color:#f1f3f5;font-family:Arial,sans-serif}
+#game{position:relative;width:100vw;height:100dvh;overflow:hidden;isolation:isolate}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+button{color:inherit;font:inherit;cursor:pointer;border:none;transition:.18s}
+button:hover{filter:brightness(1.25)}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.42;cursor:default}
+#shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#050a12b5,transparent 19%,transparent 71%,#050a12ba),radial-gradient(ellipse,transparent 49%,#06101b55);z-index:1}
+header{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:21px 3%;z-index:4;pointer-events:none}
+.brand{display:flex;align-items:center;gap:12px}
+.emblem{width:44px;height:47px;background:#e8a44b;color:#151c23;clip-path:polygon(0 0,100% 0,100% 70%,50% 100%,0 70%);display:grid;place-items:center;font-size:23px;font-weight:1000;font-style:italic;letter-spacing:-3px}
+.brand b{font-size:19px;font-style:italic;letter-spacing:-.6px}
+.micro{font:10px monospace;letter-spacing:1.9px;color:#a8b7c1;text-transform:uppercase}
+.brand .micro{margin-top:5px;color:#d0d7dc}
+.resources{display:flex;gap:12px;align-items:center}
+.resource{background:#0d171fd9;padding:10px 17px;border-left:2px solid #e6a14c;min-width:110px;backdrop-filter:blur(8px)}
+.resource b{font-size:19px;font-variant-numeric:tabular-nums}
+.resource small{display:block;color:#a9cbbd;font:11px monospace;margin-top:3px}
+#objective{position:absolute;left:3%;top:105px;background:linear-gradient(90deg,#0b161de8,#0b161d70);padding:15px 20px;width:255px;border-left:3px solid #eca64b;z-index:3;pointer-events:none}
+#objective strong{display:block;margin:7px 0;font-size:14px}
+#objective p{font-size:12px;color:#c3ccd2;line-height:1.5;margin:0}
+.progress{background:#ffffff20;height:3px;margin-top:13px}
+.progress i{display:block;background:#e9a549;height:100%}
+#markers{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+.marker{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;display:flex;flex-direction:column;align-items:center;pointer-events:auto;background:none;padding:0;text-shadow:0 2px 6px black}
+.marker span{font-size:11px;font-weight:bold;letter-spacing:1.5px;background:#101b23e8;padding:9px 13px;border-top:2px solid var(--t)}
+.marker small{background:#0c141ccc;padding:4px 8px;font:10px monospace;color:#c8d6df}
+.marker i{width:10px;height:10px;background:var(--t);transform:rotate(45deg);margin-top:10px;box-shadow:0 0 16px var(--t)}
+#dock{position:absolute;z-index:4;bottom:23px;left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:5px;background:#0b141de8;border:1px solid #ffffff20;backdrop-filter:blur(14px)}
+#dock button{background:#1b2832b5;display:flex;flex-direction:column;align-items:center;gap:7px;width:102px;padding:13px 10px 11px;font-size:10px;letter-spacing:1.3px;font-weight:700;color:#c1ced6;white-space:nowrap}
+#dock button:first-child{background:#e8a34c;color:#17212a}
+#dock svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#controls{position:absolute;bottom:27px;left:3%;z-index:3;font-size:11px;line-height:2;color:#c9d2d7;pointer-events:none}
+kbd{display:inline-block;border:1px solid #ffffff50;background:#0e1925a8;padding:0 5px;font:10px monospace;line-height:18px;border-radius:3px;color:white}
+#radar{position:absolute;bottom:25px;right:3%;width:135px;height:112px;background:#0d1822d9;border:1px solid #ffffff2a;z-index:3;pointer-events:none}
+#interact{position:absolute;bottom:130px;left:50%;transform:translateX(-50%);z-index:4;background:#e8a34c;color:#121d24;padding:12px 19px;font-size:12px;font-weight:bold;display:none;white-space:nowrap}
+#panel{position:absolute;inset:0;z-index:8;display:none;background:linear-gradient(90deg,#0810191a,#08101966 38%,#081019e8 55%)}
+#sheet{position:absolute;right:0;top:0;height:100%;width:min(590px,58%);background:#101a24ed;backdrop-filter:blur(20px);padding:26px;overflow:auto;border-left:1px solid #ffffff25;scrollbar-color:#4b5d68 #101a24}
+#ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;gap:15px}
+#ph h2{margin:5px 0;font-style:italic;font-size:30px;letter-spacing:-1px}
+.close{background:#ffffff10;border:1px solid #ffffff20;width:37px;height:37px;font-size:24px;flex-shrink:0}
+#balance{color:#efb76d;font-size:13px;font-weight:bold}
+.desc{font-size:13px;line-height:1.6;color:#aebdc9;margin:6px 0 15px}
+.card{background:linear-gradient(115deg,#263641b0,#19263090);border:1px solid #ffffff18;padding:16px;margin-bottom:10px;position:relative}
+.card h3{margin:3px 0 7px;font-size:17px}
+.card p{font-size:12px;color:#aebbc4;line-height:1.5;margin:5px 0 12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.buy{padding:12px 15px;background:#e9a34b;color:#13212a;font-weight:800;font-size:12px;white-space:nowrap;letter-spacing:.4px}
+.secondary{background:#344856;color:#e5edf1}
+.wide{width:100%;padding:16px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.bot{background:#1a2934;text-align:left;padding:14px;border:1px solid #ffffff1a;position:relative;overflow:hidden}
+.bot.active{border-color:#e4a34e;background:#30322e}
+.bot b{font-size:15px;font-style:italic;display:block;margin:8px 0}
+.bot small{font-size:11px;color:#a9b8c5}
+.swatch{width:27px;height:27px;display:inline-block;vertical-align:middle;clip-path:polygon(12% 0,88% 0,100% 63%,70% 100%,30% 100%,0 63%);background:linear-gradient(135deg,#fff8,transparent 55%,#0007),var(--c);position:relative}
+.swatch:after{content:"";position:absolute;top:10px;left:4px;right:4px;height:4px;background:var(--e);box-shadow:0 0 6px var(--e)}
+.lock{opacity:.53}
+.pill{display:inline-block;padding:5px 7px;font-size:10px;letter-spacing:1px;border:1px solid currentColor}
+#previewName{display:none;position:absolute;bottom:8%;left:4%;z-index:10;pointer-events:none;max-width:38%;text-shadow:0 2px 10px black}
+#previewName h1{font-size:clamp(23px,4vw,55px);font-style:italic;margin:8px 0;letter-spacing:-1px}
+#previewName p{font-size:13px;color:#d1dce4}
+#toast{position:absolute;z-index:20;left:50%;top:15%;transform:translateX(-50%);background:#101d27f5;border:1px solid #e8a34c;padding:15px 23px;font-size:13px;max-width:90%;display:none;text-align:center;pointer-events:none}
+#match{position:absolute;z-index:4;top:103px;right:3%;background:#101923db;border-right:3px solid #e68756;padding:14px;display:none;min-width:190px}
+#match strong{font-size:13px}
+#stick{display:none;position:absolute;bottom:110px;left:22px;width:108px;height:108px;border-radius:50%;border:1px solid #ffffff50;background:#0c182b6b;z-index:5;touch-action:none}
+#knob{width:42px;height:42px;position:absolute;left:32px;top:32px;border-radius:50%;background:#d6e0e77a;border:1px solid #ffffff80}
+#loading{position:absolute;inset:0;display:grid;place-items:center;background:#101820;z-index:30;color:#e6ad65;text-align:center;padding:35px}
+@media(max-width:850px){#controls{display:none}#radar{width:98px;height:83px}#dock button{width:83px}#objective{width:207px}#sheet{width:63%;padding:17px}}
+@media(pointer:coarse){#stick{display:block}#controls{display:none}}
+@media(max-width:620px){
+header{padding:12px}.brand b{font-size:14px}.emblem{width:32px;height:35px;font-size:18px}.brand{gap:7px}.brand .micro{font-size:8px}.resource{min-width:0;padding:8px 10px}.resource b{font-size:15px}.resources{gap:6px}.resource small{font-size:9px}
+#objective{top:73px;left:12px;width:175px;padding:10px}#objective strong{font-size:12px}#objective p{font-size:10px}
+#radar{bottom:111px;right:12px}
+#dock{bottom:13px;width:calc(100% - 24px)}
+#dock button{flex:1;width:auto;font-size:9px;letter-spacing:.5px;padding:12px 6px}
+#sheet{width:100%;height:66%;top:auto;bottom:0;border-top:1px solid #ffffff30}
+#panel{background:linear-gradient(transparent,#07101c80)}
+#previewName{top:8%;bottom:auto;left:4%;max-width:51%}
+#previewName p{font-size:10px}
+#match{top:74px;right:10px;min-width:0;max-width:42%;padding:9px}
+.marker span{font-size:9px;padding:7px}
+#interact{bottom:95px}
+}
+</style>
+</head>
+<body>
+<div id="game">
+<canvas id="world"></canvas>
+<div id="shade"></div>
+<header>
+<div class="brand"><div class="emblem">IF</div><div><b>IRON FOUNDRY</b><div class="micro">HANGAR 07 · DETROIT</div></div></div>
+<div class="resources">
+<div class="resource"><b id="cash"></b><small id="rate"></small></div>
+<div class="resource" style="border-color:#85b8c9"><b id="level"></b><small>BASE</small></div>
+</div>
+</header>
+<div id="objective"></div>
+<div id="markers"></div>
+<div id="match"></div>
+<button id="interact"></button>
+<div id="controls"><div><kbd>Z</kbd> <kbd>Q</kbd> <kbd>S</kbd> <kbd>D</kbd> Se déplacer</div><div><kbd>MAJ</kbd> Courir · <kbd>E</kbd> Interagir</div><div>Glisser pour orienter la caméra</div></div>
+<div id="radar"><canvas id="map" width="270" height="224"></canvas></div>
+<div id="dock">
+<button onclick="openPanel('base')"><svg viewBox="0 0 24 24"><path d="M3 21V10l7-5v5l7-5v5h4v11zM7 15h2m4 0h2m-8 3h2m4 0h2"/></svg>MA BASE</button>
+<button onclick="openPanel('draw')"><svg viewBox="0 0 24 24"><path d="M12 2 22 7v10l-10 5-10-5V7zM2 7l10 5 10-5M12 12v10M7 4.5l10 5"/></svg>ASSEMBLER</button>
+<button onclick="openPanel('bots')"><svg viewBox="0 0 24 24"><path d="M5 6h14l2 5-3 9H6l-3-9zM8 11h2m4 0h2M9 16h6M12 6V2"/></svg>ROBOTS</button>
+<button onclick="openPanel('league')"><svg viewBox="0 0 24 24"><path d="M6 3h12v5q0 7-6 7T6 8zM6 5H2q0 7 6 7m10-7h4q0 7-6 7M12 15v5M7 21h10"/></svg>LIGUE WRB</button>
+</div>
+<div id="stick"><div id="knob"></div></div>
+<div id="panel">
+<div id="sheet">
+<div id="ph"><div><div class="micro">IRON FOUNDRY / 07</div><h2 id="title"></h2><div id="balance"></div></div><button class="close" aria-label="Fermer" onclick="closePanel()">×</button></div>
+<div id="content"></div>
+</div>
+</div>
+<div id="previewName"></div>
+<div id="toast"></div>
+<div id="loading">INITIALISATION DU HANGAR…</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const canvas=$("world"),gl=canvas.getContext("webgl2",{antialias:true,alpha:false});
+const PI=Math.PI, sin=Math.sin,cos=Math.cos,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fmt=n=>Math.floor(n).toLocaleString("fr-FR");
+const bots=[
+["RIVET","#a0a9ad","#77e9ff",0,95,0,"Acier riveté"],
+["BRUISER","#a93e2b","#ffbd58",0,108,1,"Poings de démolition"],
+["COBALT","#29628b","#6ceeff",0,113,2,"Casque de pilote"],
+["SCRAP","#a27543","#ff8036",0,121,3,"Châssis de récupération"],
+["PISTON","#737e71","#baf983",0,130,4,"Vérins renforcés"],
+["YELLOWJACK","#e5b42c","#ffefac",1,162,5,"Blindage de chantier"],
+["SHOGUN","#a92031","#ff6548",1,179,6,"Masque de samouraï"],
+["MERCURY","#c4d2d8","#8fffea",1,187,7,"Carrosserie chromée"],
+["KRAKEN","#167c79","#7afff4",1,201,8,"Épaules à turbines"],
+["WARDEN","#414e60","#ffab44",1,218,9,"Grille de protection"],
+["NEON VICE","#593985","#ef6aff",2,265,10,"Armure électroluminescente"],
+["FURNACE","#4e3830","#ff5722",2,285,11,"Réacteur thermique"],
+["TWIN CORE","#873b42","#ffaf91",2,302,12,"Double unité cérébrale"],
+["VALKYRIE","#b7c5cf","#8bbdff",2,329,13,"Ailerons de combat"],
+["RONIN","#322c48","#eae569",2,350,14,"Armure lamellaire"],
+["AURELIUS","#d7a344","#fff3b7",3,420,15,"Gladiateur doré"],
+["BLACKOUT","#222b36","#67ff9f",3,470,16,"Titane noir"],
+["HYPERION","#315e9d","#83edff",3,550,17,"Cœur à plasma"]
+];
+const opponents=["Rust Jack","Grinder","Boulder","Iron Hook","Diesel","Circuit","Mantis","Red Fang","Warhead","Chrome King","Aftershock","Ragnarok","Imperator","Obsidian","Overlord"];
+const rarities=["COMMUN","RARE","ÉPIQUE","LÉGENDAIRE"],rc=["#b1c2ce","#61bcff","#c99cff","#ffbc56"];
+let state={cash:1500,up:[1,0,0,0,0,0],owned:Array(18).fill(0),active:0,wins:Array(15).fill(0),time:Date.now(),match:null};
+state.owned[0]=1;
+try{let data=JSON.parse(localStorage.getItem("if_hangar_07_v3"));if(data&&data.owned.length===18)state=data}catch{}
+let st=state,mode="",preview=st.active,noticeTimer,clock=0,nearest=null;
+function save(){st.time=Date.now();try{localStorage.setItem("if_hangar_07_v3",JSON.stringify(st))}catch{}}
+function income(){return (2.5*st.up[0]**1.45+st.up[1]*6+st.owned.filter(Boolean).length-1)*(1+st.up[4]*.16)}
+function level(){return st.up.reduce((a,b)=>a+b,0)}
+function power(i){return Math.round(bots[i][4]*(1+.15*(st.owned[i]-1)+.12*st.up[3]))}
+function notify(text){$("toast").textContent=text;$("toast").style.display="block";clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$("toast").style.display="none",3400)}
+function hud(){
+$("cash").textContent=fmt(st.cash)+" CR";$("rate").textContent="+"+income().toFixed(1).replace(".",",")+" CR/s";
+$("level").textContent="NIV. "+level();$("balance").textContent=fmt(st.cash)+" CR disponibles";
+let goal=level()<4?4:level()<10?10:Math.ceil((level()+1)/10)*10;
+$("objective").innerHTML=`<div class="micro" style="color:#eab36d">OBJECTIF PRINCIPAL</div><strong>Développer le hangar</strong><p>Atteindre le niveau ${goal} de base<br>${st.owned.filter(Boolean).length} / 18 robots acquis</p><div class="progress"><i style="width:${level()/goal*100}%"></i></div>`;
+}
+const upgrades=[
+["Atelier mécanique","Augmente la production automatique des pièces.",180],
+["Chaîne de montage","Installe des machines supplémentaires. +6 CR/s par niveau.",400],
+["Laboratoire","Augmente les chances de recevoir des robots rares, épiques et légendaires.",550],
+["Salle d’entraînement","Augmente de 12 % la puissance de base de chaque robot.",380],
+["Centre logistique","Augmente tous les revenus de production de 16 % par niveau.",850],
+["Bureau des sponsors","Augmente les primes WRB de 20 % par niveau.",500]
+];
+function cost(i){return Math.round(upgrades[i][2]*1.65**(st.up[i]-(i===0?1:0)))}
+function odds(){let n=st.up[2];return [68-4*n,24+2*n,7+1.5*n,1+.5*n]}
+function openPanel(m){
+mode=m;preview=st.active;
+$("panel").style.display="block";$("sheet").scrollTop=0;
+$("markers").style.display="none";$("interact").style.display="none";
+$("objective").style.display="none";$("dock").style.display="none";$("controls").style.visibility="hidden";$("radar").style.visibility="hidden";
+$("stick").style.visibility="hidden";
+renderPanel()
+}
+function closePanel(){
+mode="";$("panel").style.display="none";$("previewName").style.display="none";
+$("markers").style.display="";$("objective").style.display="";$("dock").style.display="";$("controls").style.visibility="";$("radar").style.visibility="";$("stick").style.visibility="";
+keys={};joy=[0,0];hud();save()
+}
+function labelBot(i){
+let b=bots[i];$("previewName").style.display="block";
+$("previewName").innerHTML=`<div class="micro" style="color:${rc[b[3]]}">${rarities[b[3]]} / IF-${String(i+1).padStart(2,"0")}</div><h1>${b[0]}</h1><p>${b[6]}</p>`;
+}
+function renderPanel(){
+hud();$("previewName").style.display="none";
+let out="";
+if(mode==="base"){
+$("title").textContent="MA BASE";
+out=`<div class="card"><div class="micro">PRODUCTION INDUSTRIELLE</div><div class="row"><h3 style="font-size:28px;color:#eab36a">${income().toFixed(1)} CR/s</h3><span class="pill" style="color:#9ed6c4">NIV. ${level()}</span></div><p>Votre équipement évolue dans le hangar. La production continue pendant votre absence, jusqu’à 8 h.</p></div>`;
+upgrades.forEach((u,i)=>{out+=`<div class="card"><div class="row"><h3>${u[0]}</h3><span class="micro">NIV. ${st.up[i]}</span></div><p>${u[1]}</p><button class="buy wide ${st.cash<cost(i)?"secondary":""}" onclick="upgrade(${i})" ${i===2&&st.up[i]>=10?"disabled":""}>${i===2&&st.up[i]>=10?"MAXIMUM":(st.up[i]?"AMÉLIORER":"CONSTRUIRE")+" · "+fmt(cost(i))+" CR"}</button></div>`})
+}
+if(mode==="draw"||mode==="result"){
+$("title").textContent=mode==="draw"?"ASSEMBLAGE":"UNITÉ ASSEMBLÉE";
+labelBot(preview);let b=bots[preview];
+if(mode==="result")out+=`<div class="card" style="border-top:2px solid ${rc[b[3]]}"><div class="micro" style="color:${rc[b[3]]}">${st.owned[preview]>1?"DOUBLON · +15 % DE PUISSANCE INITIALE":"NOUVEAU ROBOT"}</div><h3 style="font-size:24px">${b[0]}</h3><p>${b[6]} · Niveau ${st.owned[preview]} · ${power(preview)} PTS</p><button class="buy wide secondary" onclick="equip(${preview})">SÉLECTIONNER CE ROBOT</button></div>`;
+out+=`<p class="desc">Assemblez une unité aléatoire. Les doublons renforcent automatiquement vos robots.</p><div class="card"><div class="micro">PROBABILITÉS DU LABORATOIRE</div>${odds().map((a,i)=>`<div class="row" style="margin-top:17px;color:${rc[i]};font-size:13px"><b>${rarities[i]}</b><b>${a}%</b></div><div class="progress"><i style="background:${rc[i]};width:${a}%"></i></div>`).join("")}</div><button class="buy wide" onclick="draw()">ASSEMBLER · 300 CR</button><button class="buy wide secondary" style="margin-top:8px" onclick="openPanel('base')">AMÉLIORER LE LABORATOIRE</button>`;
+}
+if(mode==="bots"){
+$("title").textContent="MES ROBOTS";
+labelBot(preview);
+let b=bots[preview];
+out=`<div class="card"><div class="row"><h3>${b[0]}</h3><span style="color:${rc[b[3]]}" class="micro">${rarities[b[3]]}</span></div><p>${b[6]} · ${st.owned[preview]?"Niveau "+st.owned[preview]+" · "+power(preview)+" PTS":"Modèle à découvrir"}</p><button class="buy wide" ${!st.owned[preview]||st.active===preview?"disabled":""} onclick="equip(${preview})">${!st.owned[preview]?"NON POSSÉDÉ":st.active===preview?"ROBOT ACTIF":"SÉLECTIONNER"}</button></div><p class="desc">${st.owned.filter(Boolean).length} / 18 modèles obtenus. Sélectionnez une fiche pour inspecter le robot en 3D.</p><div class="grid">`;
+bots.forEach((b,i)=>out+=`<button class="bot ${i===preview?"active":""} ${st.owned[i]?"":"lock"}" onclick="inspect(${i})"><div class="row"><i class="swatch" style="--c:${b[1]};--e:${b[2]}"></i><span class="micro" style="color:${rc[b[3]]};letter-spacing:.6px">${rarities[b[3]]}</span></div><b>${b[0]}</b><small>${st.owned[i]?power(i)+" PTS · NIV. "+st.owned[i]:"À découvrir"}</small></button>`);
+out+="</div>"
+}
+if(mode==="league"){
+$("title").textContent="LIGUE WRB";
+out=`<div class="card"><div class="micro">WORLD ROBOT BOXING</div><h3>${bots[st.active][0]} · ${power(st.active)} PTS</h3><p>Choisissez un contrat. Votre robot combat seul pendant 15 secondes. Vous pouvez continuer à gérer votre hangar. Aucun coût d’inscription.</p><button class="buy secondary" onclick="openPanel('bots')">CHANGER DE ROBOT</button></div>`;
+opponents.forEach((n,i)=>{
+let p=chance(i),tier=Math.floor(i/5);
+if(i%5===0)out+=`<h3 style="font-size:13px;letter-spacing:1px;margin:22px 0 12px;color:${["#97d3b5","#e9b46b","#ff8276"][tier]}">${["DIVISION III · FACILE","DIVISION II · INTERMÉDIAIRE","DIVISION I · DIFFICILE"][tier]}</h3>`;
+out+=`<div class="card"><div class="row"><div><div class="micro">#${String(i+1).padStart(2,"0")} · ${enemyPower(i)} PTS</div><h3>${n} ${st.wins[i]?"✓":""}</h3></div><button class="buy" onclick="dispatch(${i})" ${st.match?"disabled":""}>+${fmt(reward(i))} CR</button></div><p>Victoire estimée ${Math.round(p*100)} % · Défaite +${Math.floor(reward(i)*.08)} CR</p><div class="progress"><i style="width:${100*p}%;background:${p>.6?"#80c6a9":p>.3?"#efb059":"#db655b"}"></i></div></div>`
+})
+}
+$("content").innerHTML=out;
+}
+function inspect(i){preview=i;renderPanel()}
+function equip(i){if(!st.owned[i])return;st.active=i;save();notify(bots[i][0]+" est votre robot actif");closePanel()}
+function upgrade(i){
+if(i===2&&st.up[i]>=10)return;
+if(st.cash<cost(i))return notify("Il manque "+fmt(Math.ceil(cost(i)-st.cash))+" CR");
+st.cash-=cost(i);st.up[i]++;save();renderPanel();notify(upgrades[i][0]+" · Niveau "+st.up[i])
+}
+function draw(){
+if(st.cash<300)return notify("Crédits insuffisants pour assembler une unité");
+st.cash-=300;
+let n=Math.random()*100,k=0,o=odds();
+while(k<3&&n>=o[k])n-=o[k++];
+let list=bots.map((b,i)=>i).filter(i=>bots[i][3]===k);
+preview=list[Math.floor(Math.random()*list.length)];st.owned[preview]++;
+mode="result";save();renderPanel();$("sheet").scrollTop=0;
+}
+function enemyPower(i){return Math.round(68+16*i+2.55*i*i)}
+function chance(i){return clamp(1/(1+(enemyPower(i)/power(st.active))**3.8),.025,.98)}
+function reward(i){return Math.round((100+25*i+7*i*i)*(1+st.up[5]*.2))}
+function dispatch(i){
+if(st.match)return;
+st.match={i,end:Date.now()+15000,win:Math.random()<chance(i),prize:reward(i),robot:st.active};save();closePanel();notify("Contrat lancé contre "+opponents[i])
+}
+function matchTick(){
+let m=st.match;
+if(!m){$("match").style.display="none";return}
+let r=Math.ceil((m.end-Date.now())/1000);
+if(r<=0){
+let gain=m.win?m.prize:Math.floor(m.prize*.08);st.cash+=gain;if(m.win)st.wins[m.i]++;
+notify(`${m.win?"Victoire":"Défaite"} contre ${opponents[m.i]} · +${fmt(gain)} CR`);
+st.match=null;$("match").style.display="none";save();if(mode==="league")renderPanel();return
+}
+$("match").style.display="block";
+$("match").innerHTML=`<div class="micro">WRB · ${r} S</div><strong>${bots[m.robot][0]} vs ${opponents[m.i]}</strong><div class="progress"><i style="width:${100-r/15*100}%"></i></div>`
+}
+let elapsed=clamp((Date.now()-st.time)/1000,0,28800);
+if(elapsed>15){let gain=Math.floor(elapsed*income());st.cash+=gain;notify("Production hors ligne · +"+fmt(gain)+" CR")}
+let lastMoney=Date.now();
+setInterval(()=>{let now=Date.now();st.cash+=income()*clamp((now-lastMoney)/1000,0,28800);lastMoney=now;hud();matchTick()},500);
+setInterval(save,3000);window.addEventListener("pagehide",save);
+hud();matchTick();
+let keys={},joy=[0,0],yaw=0,pitch=.19,zoom=4.4;
+let player={x:0,z:10,a:PI,walk:0,speed:0};
+document.addEventListener("keydown",e=>{
+keys[e.code]=true;
+if(e.code==="Escape")closePanel();
+if(e.code==="KeyE"&&!mode&&nearest)openPanel(nearest.id);
+if(e.code==="KeyB"&&!mode)openPanel("base");
+if(e.code==="KeyR"&&!mode)openPanel("bots");
+if(e.code.startsWith("Arrow"))e.preventDefault()
+});
+document.addEventListener("keyup",e=>keys[e.code]=false);
+window.addEventListener("blur",()=>{keys={};joy=[0,0]});
+let drag=null;
+canvas.addEventListener("pointerdown",e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener("pointermove",e=>{if(!drag)return;yaw-=(e.clientX-drag[0])*.006;pitch=clamp(pitch+(e.clientY-drag[1])*.004,-.05,.65);drag=[e.clientX,e.clientY]});
+canvas.onpointerup=canvas.onpointercancel=()=>drag=null;
+canvas.addEventListener("wheel",e=>{e.preventDefault();zoom=clamp(zoom+e.deltaY*.004,2.4,7)},{passive:false});
+function joystick(e){let r=$("stick").getBoundingClientRect(),x=e.clientX-r.left-54,y=e.clientY-r.top-54,l=Math.max(34,Math.hypot(x,y));joy=[x/l,-y/l];$("knob").style.transform=`translate(${joy[0]*34}px,${-joy[1]*34}px)`}
+$("stick").onpointerdown=e=>{$("stick").setPointerCapture(e.pointerId);joystick(e)};
+$("stick").onpointermove=e=>{if($("stick").hasPointerCapture(e.pointerId))joystick(e)};
+$("stick").onpointerup=$("stick").onpointercancel=()=>{joy=[0,0];$("knob").style.transform=""};
+const stations=[
+{id:"base",name:"MA BASE",x:-7,z:3,y:3.7,c:"#ffb44c"},
+{id:"draw",name:"ASSEMBLAGE",x:0,z:-5,y:4.1,c:"#70e3f9"},
+{id:"league",name:"LIGUE WRB",x:8,z:1,y:4,c:"#ff7966"},
+{id:"bots",name:"GARAGE",x:-8,z:-10,y:3.8,c:"#b5c8fc"}
+];
+stations.forEach(s=>{let e=document.createElement("button");e.className="marker";e.style.setProperty("--t",s.c);e.innerHTML=`<span>${s.name}</span><small></small><i></i>`;e.onclick=()=>openPanel(s.id);$("markers").appendChild(e);s.el=e});
+const blocks=[[-9,2,3.8,4.2],[0,-6,2.4,2.1],[8,0,3.7,3.7],[-9,-10,3.7,2.1],[10,-10,2.3,1.9],[-11,12,2,1.4],[10,12,2,1.4]];
+function free(x,z){return Math.abs(x)<14.4&&Math.abs(z)<16.4&&!blocks.some(b=>Math.abs(x-b[0])<b[2]+.32&&Math.abs(z-b[1])<b[3]+.32)}
+function move(dt){
+let f=+(keys.KeyW||keys.KeyZ||keys.ArrowUp||false)-+(keys.KeyS||keys.ArrowDown||false)+joy[1],
+r=+(keys.KeyD||keys.ArrowRight||false)-+(keys.KeyA||keys.KeyQ||keys.ArrowLeft||false)+joy[0];
+let l=Math.hypot(f,r),v=(keys.ShiftLeft||keys.ShiftRight?6.5:3.6)*dt/Math.max(1,l);
+let x=(r*cos(yaw)-f*sin(yaw))*v,z=(-f*cos(yaw)-r*sin(yaw))*v;
+if(free(player.x+x,player.z))player.x+=x;
+if(free(player.x,player.z+z))player.z+=z;
+player.speed+=(Math.min(1,l)-player.speed)*Math.min(1,dt*11);
+if(l>.1){let a=Math.atan2(x,z);player.a+=Math.atan2(sin(a-player.a),cos(a-player.a))*Math.min(1,dt*14)}
+player.walk+=dt*(v/dt>5?13:8)*player.speed
+}
+function map(){
+let c=$("map").getContext("2d");c.clearRect(0,0,270,224);c.fillStyle="#233441";c.fillRect(18,12,234,200);
+for(let b of blocks){c.fillStyle="#40535e";c.fillRect(135+(b[0]-b[2])*7.5,112+(b[1]-b[3])*5.8,b[2]*15,b[3]*11.6)}
+stations.forEach(s=>{c.fillStyle=s.c;c.fillRect(130+s.x*7.5,107+s.z*5.8,10,10)});
+c.save();c.translate(135+player.x*7.5,112+player.z*5.8);c.rotate(-yaw);c.fillStyle="white";c.beginPath();c.moveTo(0,-11);c.lineTo(7,8);c.lineTo(0,4);c.lineTo(-7,8);c.fill();c.restore()
+}
+if(!gl){$("loading").innerHTML="La vue 3D nécessite WebGL 2.<br>Ouvrez le prototype dans un navigateur compatible avec l’accélération graphique."}
+else try{
+const V=`#version 300 es
+precision highp float;
+layout(location=0) in vec3 p;
+layout(location=1) in vec3 n;
+layout(location=2) in mat4 model;
+layout(location=6) in vec4 tint;
+uniform vec3 eye,rightV,upV,front;
+uniform vec2 lens;
+out vec3 pos;
+out vec3 normal;
+out vec4 color;
+void main(){
+vec4 wp=model*vec4(p,1.);
+pos=wp.xyz;
+normal=normalize(mat3(model)*vec3(n.x/dot(model[0].xyz,model[0].xyz),n.y/dot(model[1].xyz,model[1].xyz),n.z/dot(model[2].xyz,model[2].xyz)));
+color=tint;
+vec3 d=pos-eye;
+float z=dot(d,front);
+gl_Position=vec4(dot(d,rightV)*lens.x,dot(d,upV)*lens.y,z*1.002-.1001,z);
+}`;
+const F=`#version 300 es
+precision highp float;
+in vec3 pos;
+in vec3 normal;
+in vec4 color;
+uniform vec3 eye;
+out vec4 frag;
+float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+void main(){
+vec3 n=normalize(normal);
+vec3 v=normalize(eye-pos);
+vec3 l=normalize(vec3(-.57,.82,-.38));
+float diff=max(0.,dot(n,l));
+float ao=.72+.28*smoothstep(0.,1.4,pos.y);
+vec3 base=color.rgb;
+float metal=clamp(color.a,0.,1.);
+vec3 env=mix(vec3(.20,.24,.29),vec3(.62,.73,.85),n.y*.5+.5);
+vec3 c=base*(env+vec3(1.,.86,.68)*diff*.88)*ao;
+vec3 h=normalize(l+v);
+float spec=pow(max(0.,dot(n,h)),mix(15.,70.,metal));
+vec3 ref=reflect(-v,n);
+float edge=pow(1.-max(0.,dot(v,n)),3.);
+c+=vec3(1.,.91,.73)*spec*(.08+metal*.87);
+c+=vec3(.43,.64,.78)*(edge*.4+pow(max(ref.y,0.),12.)*.15)*metal;
+c+=vec3(.66,.83,.94)*pow(max(0.,dot(n,normalize(vec3(.6,.4,.7)))),5.)*.18;
+if(color.a>1.5)c=base*1.45;
+if(color.a<-.5){
+vec2 q=pos.xz;
+float grain=hash(floor(q*80.));
+c*=.92+grain*.1;
+vec2 cell=abs(fract(q/3.)-.5);
+if(max(cell.x,cell.y)>.497)c*=.52;
+float sun=smoothstep(.35,.47,abs(fract((q.x+.38*q.y)/5.)-.5));
+c+=vec3(.17,.155,.12)*sun;
+}
+float f=1.-exp(-.00065*dot(eye-pos,eye-pos));
+c=mix(c,vec3(.32,.405,.48),min(.8,f));
+frag=vec4(c,1.);
+}`;
+function shader(type,src){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
+let prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,V));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,F));gl.linkProgram(prog);
+if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
+gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
+let uniforms={};["eye","rightV","front","upV","lens"].forEach(n=>uniforms[n]=gl.getUniformLocation(prog,n));
+function geometry(type){
+let a=[];
+function vert(p,n){a.push(...p,...n)}
+function tri(p,q,r,n){let u=q.map((x,i)=>x-p[i]),v=r.map((x,i)=>x-p[i]);let k=n||[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];let l=Math.hypot(...k)||1;k=k.map(x=>x/l);vert(p,k);vert(q,k);vert(r,k)}
+function quad(p,q,r,s,n){tri(p,q,r,n);tri(p,r,s,n)}
+if(type===0){
+for(let i=0;i<3;i++)for(let d of [-1,1]){
+let n=[0,0,0];n[i]=d;
+let pts=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>{let p=[0,0,0];p[i]=d*.5;p[(i+1)%3]=x*.5;p[(i+2)%3]=y*.5;return p});
+quad(...pts,n)
+}}
+else if(type===1){
+let point=(i,j)=>{let b=i*PI/8-PI/2,a=j*PI/7;return [.5*cos(b)*cos(a),.5*sin(b),.5*cos(b)*sin(a)]};
+for(let i=0;i<8;i++)for(let j=0;j<14;j++){
+let p=point(i,j),q=point(i+1,j),r=point(i+1,j+1),s=point(i,j+1);
+for(let v of [p,q,r,p,r,s])vert(v,v.map(x=>x*2))
+}}
+else{
+let N=type===2?14:8;
+let rings=type===2?[[-.5,.5],[.5,.5]]:[[-.5,.32],[-.38,.46],[.28,.53],[.5,.39]];
+for(let j=0;j<N;j++){
+let point=(i,k)=>{let a=(j+k)*2*PI/N+PI/N;return [sin(a)*rings[i][1],rings[i][0],cos(a)*rings[i][1]]};
+for(let i=0;i<rings.length-1;i++){
+let a=point(i,0),b=point(i,1),c=point(i+1,1),d=point(i+1,0);quad(a,b,c,d)
+}
+let z=rings.length-1;tri([0,-.5,0],point(0,1),point(0,0),[0,-1,0]);tri([0,.5,0],point(z,0),point(z,1),[0,1,0]);
+}}
+let vao=gl.createVertexArray();gl.bindVertexArray(vao);
+let buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);
+for(let i=0;i<2;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,24,i*12)}
+let inst=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,inst);
+for(let i=0;i<5;i++){gl.enableVertexAttribArray(i+2);gl.vertexAttribPointer(i+2,4,gl.FLOAT,false,80,i*16);gl.vertexAttribDivisor(i+2,1)}
+return {vao,inst,n:a.length/6,data:[]}
+}
+const meshes=[0,1,2,3].map(geometry);
+let root=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
+function matrix(x,y,z,w=1,h=1,d=1,ry=0,rx=0,rz=0){
+let a=cos(ry),b=sin(ry),c=cos(rx),s=sin(rx),u=cos(rz),v=sin(rz);
+return [(a*u+b*s*v)*w,c*v*w,(-b*u+a*s*v)*w,0,(-a*v+b*s*u)*h,c*u*h,(b*v+a*s*u)*h,0,b*c*d,-s*d,a*c*d,0,x,y,z,1]
+}
+function mul(a,b){let o=[];for(let j=0;j<4;j++)for(let i=0;i<4;i++)o[j*4+i]=a[i]*b[j*4]+a[4+i]*b[j*4+1]+a[8+i]*b[j*4+2]+a[12+i]*b[j*4+3];return o}
+let cache={};
+function rgb(s){if(!cache[s]){let n=parseInt(s.slice(1),16);cache[s]=[(n>>16)/255,(n>>8&255)/255,(n&255)/255]}return cache[s]}
+function shape(k,x,y,z,w,h,d,col,m=.35,ry=0,rx=0,rz=0){let a=mul(root,matrix(x,y,z,w,h,d,ry,rx,rz));meshes[k].data.push(...a,...rgb(col),m)}
+const box=(...a)=>shape(0,...a),round=(...a)=>shape(1,...a),cyl=(...a)=>shape(2,...a),plate=(...a)=>shape(3,...a);
+function group(x,y,z,angle,size,fn,rx=0,rz=0){let old=root;root=mul(root,matrix(x,y,z,size,size,size,angle,rx,rz));fn();root=old}
+const steel="#657681",dark="#202c35",black="#111b24",amber="#d58a32",white="#c0cbd0",light="#b7e5ed";
+function flush(){
+for(let m of meshes){if(!m.data.length)continue;gl.bindVertexArray(m.vao);gl.bindBuffer(gl.ARRAY_BUFFER,m.inst);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.data),gl.DYNAMIC_DRAW);gl.drawArraysInstanced(gl.TRIANGLES,0,m.n,m.data.length/20);m.data.length=0}
+}
+let eye,front,right,up,lens;
+function camera(x,y,z,a,p,aspect){
+eye=[x,y,z];front=[-sin(a)*cos(p),-sin(p),-cos(a)*cos(p)];right=[cos(a),0,-sin(a)];up=[-sin(a)*sin(p),cos(p),-cos(a)*sin(p)];
+lens=[1.43/aspect,1.43];
+gl.uniform3fv(uniforms.eye,eye);gl.uniform3fv(uniforms.front,front);gl.uniform3fv(uniforms.rightV,right);gl.uniform3fv(uniforms.upV,up);gl.uniform2fv(uniforms.lens,lens)
+}
+function project(x,y,z){let a=[x-eye[0],y-eye[1],z-eye[2]],dot=b=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],d=dot(front);return [(1+dot(right)*lens[0]/d)*innerWidth/2,(1-dot(up)*lens[1]/d)*innerHeight/2,d]}
+function shadow(x,z,w,d,y=.018){cyl(x,y,z,w,.012,d,"#263039",0)}
+function human(x,z,a,t,walk,col,hero=false){
+shadow(x+.09,z+.12,.75,1.02);
+let skin=hero?"#b98261":"#a5775c",pants=hero?"#26333e":"#38434a",s=sin(t)*walk;
+group(x,0,z,a,1,()=>{
+for(let q of [-1,1]){
+let swing=s*q*.58;
+group(q*.115,.91,0,0,1,()=>{
+plate(0,-.205,0,.207,.445,.216,pants,.04);
+box(q*.083,-.24,.015,.065,.17,.15,"#34444e",.05);
+group(0,-.41,0,0,1,()=>{
+plate(0,-.19,0,.164,.4,.17,pants,.04);
+plate(0,-.384,.047,.19,.175,.295,"#171f24",.16);
+box(0,-.463,.047,.19,.039,.30,"#10171c",.06);
+},Math.max(0,-swing)*.8)
+},swing)
+}
+let bob=Math.abs(s)*.031;
+group(0,.92+bob,0,0,1,()=>{
+plate(0,.025,0,.42,.23,.302,pants,.05);
+cyl(0,.112,0,.419,.068,.313,"#151f26",.07);
+box(0,.11,.158,.092,.057,.024,steel,.6);
+plate(0,.338,0,.52,.535,.33,col,.07);
+round(0,.51,0,.53,.237,.335,col,.06);
+plate(0,.59,0,.31,.12,.246,"#1d292f",.06);
+cyl(0,.644,0,.155,.15,.154,skin,.03);
+round(0,.787,.008,.226,.307,.236,skin,.03);
+plate(0,.745,.048,.193,.18,.18,skin,.015);
+round(0,.862,-.028,.24,.2,.26,hero?"#392b23":"#312b28",.03);
+round(0,.808,-.091,.221,.191,.12,"#342922",.03);
+for(let d of [-1,1]){
+round(d*.11,.778,0,.043,.076,.039,skin,0);
+round(d*.044,.79,.113,.028,.012,.014,"#251d1a",0);
+}
+if(!hero){round(0,.887,0,.272,.158,.29,"#e6b353",.2);cyl(0,.846,.022,.31,.029,.335,"#df9f35",.2)}
+if(hero){
+box(0,.407,-.17,.314,.161,.014,"#d1c6a5",.08);
+for(let q of [-1,1])box(q*.056,.407,-.181,.037,.103,.015,"#27343b",.08,0,0,-.22);
+box(0,.244,-.162,.42,.026,.017,"#b68044",.18);
+for(let q of [-1,1])box(q*.14,.4,-.17,.026,.35,.017,"#333e43",.1)
+}
+for(let q of [-1,1]){
+group(q*.264,.49,0,0,1,()=>{
+round(0,-.045,0,.18,.23,.201,col,.05);
+plate(0,-.165,0,.166,.314,.18,col,.06);
+cyl(0,-.15,0,.173,.05,.183,hero?"#d0b881":"#dfaf67",.08);
+group(0,-.306,0,0,1,()=>{
+plate(0,-.12,0,.14,.255,.155,col,.05);
+cyl(0,-.245,0,.14,.06,.153,"#1a272f",.02);
+round(0,-.322,.018,.116,.17,.123,hero?"#473f35":skin,.02)
+},-.22)
+},-q*s*.52,q*.105)
+}
+})
+})
+}
+function robot(id,x,z,a,scale,t,walk=0,y=0,boxing=0){
+let b=bots[id],paint=b[1],glow=b[2],k=b[5],wide=[1,5,8,11,16,17].includes(k)?1.21:[2,7,10,13].includes(k)?.87:1;
+let armor=[3,4,9,16].includes(k)?dark:paint;
+let swing=sin(t*3.2)*walk;
+shadow(x+.13,z+.17,1.52*scale,1.14*scale,y+.022);
+group(x,y,z,a,scale,()=>{
+for(let d of [-1,1]){
+group(d*.235,1.26,0,0,1,()=>{
+round(0,0,0,.31,.32,.32,steel,.95);
+cyl(0,-.25,0,.228,.48,.23,black,.7);
+plate(0,-.244,.053,.315,.45,.32,paint,.86);
+cyl(d*.119,-.24,.01,.067,.41,.067,white,.95);
+round(0,-.53,.022,.27,.273,.27,dark,.8);
+cyl(0,-.53,.153,.168,.072,.168,steel,.9,0,PI/2);
+group(0,-.52,0,0,1,()=>{
+cyl(0,-.28,0,.22,.52,.22,steel,.9);
+plate(0,-.305,.047,.31,.485,.32,armor,.87);
+box(0,-.27,.216,.047,.268,.025,glow,2);
+for(let j=0;j<3;j++)box(0,-.39+j*.055,.217,.18,.018,.021,black,.7);
+round(0,-.58,0,.24,.21,.23,steel,.9);
+plate(0,-.63,.085,.38,.225,.54,paint,.86);
+box(0,-.729,.082,.376,.052,.52,black,.32)
+},Math.max(0,-d*swing)*.45)
+},d*swing*.38)
+}
+group(0,1.24+.022*sin(t*2.3),0,sin(t*1.5)*.045,1,()=>{
+plate(0,.033,0,.68,.319,.425,steel,.92);
+plate(0,.053,.136,.395,.243,.256,armor,.85);
+cyl(0,.345,0,.318,.57,.327,black,.8);
+for(let j=0;j<4;j++){
+cyl(0,.19+j*.107,0,.47+j*.025,.073,.403,steel,.91);
+for(let d of [-1,1])plate(d*.126,.207+j*.097,.176,.215,.085,.115,armor,.84,0,0,d*.08)
+}
+for(let d of [-1,1]){
+cyl(d*.276,.353,0,.071,.45,.075,"#a4aeb1",.97,0,0,-d*.18);
+cyl(d*.31,.37,.09,.04,.45,.04,black,.7,0,0,-d*.18)
+}
+group(0,.58,0,0,wide,()=>{
+plate(0,.174,0,1.046,.6,.54,dark,.94);
+for(let d of [-1,1]){
+if([1,5,8,16,17].includes(k))round(d*.236,.22,.1,.572,.451,.48,paint,.94);
+else plate(d*.238,.214,.114,.522,.423,.389,paint,.95,0,0,d*.19);
+box(d*.265,.243,.327,.247,.038,.03,glow,2,0,0,d*.13);
+for(let j=0;j<3;j++)box(d*(.235+j*.06),.115,.302,.027,.09,.035,black,.65,0,0,-d*.19)
+}
+cyl(0,.16,.307,.221,.087,.221,black,.9,0,PI/2);
+cyl(0,.16,.359,.15,.034,.15,glow,2,0,PI/2);
+cyl(0,.16,.385,.079,.023,.079,white,.95,0,PI/2);
+if(k===11)for(let j=0;j<5;j++)box((j-2)*.105,.29,.357,.048,.167,.031,glow,2);
+if(k===10||k===14)for(let d of [-1,1])for(let j=0;j<3;j++)box(d*.27,.345-j*.06,.34,.337,.016,.02,glow,2)
+});
+let heads=k===12?[-.194,.194]:[0];
+heads.forEach(h=>{
+group(h,1.159+(wide-1)*.34,.039,0,k===12?.79:1,()=>{
+cyl(0,-.133,0,.207,.26,.218,steel,.95);
+if([0,2,7,8,13].includes(k))round(0,.094,0,.439,.452,.413,paint,.92);
+else plate(0,.09,0,.442,.44,.407,paint,.94);
+plate(0,.037,.106,.346,.314,.279,dark,.9);
+plate(0,-.045,.17,.27,.157,.18,steel,.9);
+if(k===0||k===7||k===12){
+for(let d of [-1,1])round(d*.082,.096,.244,.082,.075,.039,glow,2)
+}else if(k===6||k===14||k===15||k===16){
+for(let d of [-1,1])box(d*.086,.104,.246,.143,.044,.032,glow,2,0,0,d*.22)
+}else box(0,.102,.247,.312,.067,.043,glow,2);
+for(let j=-2;j<=2;j++)box(j*.039,-.026,.267,.016,.076,.021,black,.6);
+for(let d of [-1,1]){
+cyl(d*.209,.079,.005,.14,.085,.14,steel,.9,0,0,PI/2);
+if([6,13,14].includes(k))plate(d*.236,.248,.01,.088,.371,.097,paint,.95,0,0,-d*.55)
+}
+if([5,9,16].includes(k))plate(0,.263,.015,.48,.157,.467,paint,.94);
+if(k===15||k===6)for(let j=0;j<7;j++)plate(0,.335+sin(j*.45)*.054,(j-3)*.06,.08,.23,.088,"#9d2533",.65);
+if(k===3||k===11)for(let d of [-1,1])cyl(d*.116,.313,-.05,.049,.223,.049,steel,.9)
+})
+});
+for(let d of [-1,1]){
+let p=boxing?Math.max(0,sin(t*6+d*1.7)):0;
+group(d*.586*wide,.859,0,0,1,()=>{
+round(0,-.015,0,.408,.411,.436,steel,.95);
+if([5,9,14].includes(k))plate(0,.033,0,.56,.356,.568,paint,.91);
+else round(0,.002,0,.49*wide,.449,.482,paint,.93);
+if([4,8,17].includes(k)){
+cyl(d*.218,.006,0,.314,.148,.314,dark,.95,0,0,PI/2);
+cyl(d*.295,.006,0,.21,.034,.21,glow,2,0,0,PI/2)
+}
+if(k===13||k===14||k===6)for(let j=0;j<3;j++)plate(d*.124,.093-j*.082,.014,.56,.09,.6,paint,.9,0,0,d*.14);
+cyl(0,-.315,0,.222,.493,.224,black,.8);
+plate(0,-.284,0,.301,.371,.316,armor,.93);
+for(let q of [-1,1])cyl(q*.126,-.325,.091,.052,.34,.051,white,.98);
+round(0,-.547,0,.273,.271,.27,steel,.96);
+group(0,-.54,0,0,1,()=>{
+let f=[1,3,5,11].includes(k)?1.28:1;
+plate(0,-.228,0,.36*f,.467,.37*f,paint,.94);
+for(let j=0;j<3;j++)cyl(0,-.099-j*.053,0,.382*f,.025,.385*f,dark,.83);
+box(0,-.258,.194*f,.055,.189,.026,glow,2);
+cyl(0,-.475,0,.249,.114,.261,steel,.95);
+plate(0,-.608,.034,.37*f,.304,.334*f,armor,.9);
+for(let j=0;j<4;j++)plate((j-1.5)*.076*f,-.661,.166*f,.079*f,.19,.119,steel,.94);
+round(-d*.15,-.579,.148,.158,.197,.16,paint,.9)
+},boxing?-1.35+p*.91:-.22-d*swing*.26)
+},boxing?-.75-p*.8:-.035-d*swing*.38,d*.12)
+}
+})
+})
+}
+function crate(x,y,z,w=1.3,c="#735a3b"){
+box(x,y+w*.5,z,w,w,w,c,.17);
+for(let d of [-1,1]){
+box(x+d*w*.413,y+w*.5,z,w*.075,w*1.03,w*1.025,dark,.45);
+box(x,y+w*(.5+d*.414),z,w*1.027,w*.07,w*1.027,steel,.55)
+}
+box(x,y+w*.6,z+w*.515,w*.28,w*.16,.015,"#c9b997",.15)
+}
+function hangar(t){
+box(0,-.115,0,34,.22,38,"#59636a",-1);
+for(let d of [-1,1]){
+box(d*15.65,5,0,.4,10,36,"#34434d",.35);
+box(0,5,d*17.65,32,10,.4,"#3e4b54",.4);
+for(let i=-16;i<=16;i+=4){
+box(d*15.15,4.8,i,.51,9.6,.47,dark,.68);
+box(d*15.15,1.15,i,.56,2.3,.52,amber,.5);
+for(let j=0;j<3;j++)box(d*15.15,.42+j*.55,i,.58,.161,.54,black,.4);
+box(d*15.16,6.65,i+1.86,.09,2.33,3.3,"#a3c6d1",2);
+for(let j=0;j<3;j++)box(d*15.09,6.65,i+.65+j*1.22,.13,2.35,.055,dark,.7);
+box(d*14.99,6.55,i+1.89,.1,.073,3.6,dark,.7)
+}
+for(let i=-14;i<=14;i+=4){
+box(i,4.8,d*17.15,.47,9.6,.47,dark,.68);
+box(i,6.9,d*17.11,3.38,1.99,.09,"#8cb0c0",2);
+box(i,6.9,d*17.02,.09,2,.1,dark,.7)
+}
+box(d*13.85,4.38,0,2.8,.26,34,dark,.65);
+for(let i=-16;i<17;i+=2)box(d*12.49,4.94,i,.079,1.08,.079,amber,.67);
+for(let j of [4.85,5.43])box(d*12.49,j,0,.072,.067,34,amber,.62);
+box(d*3.45,.012,0,.087,.021,32,"#d7ad59",.19);
+for(let i=-15;i<=15;i+=3)box(d*3.24,.013,i,.061,.022,1.5,"#c4c9bd",.1)
+}
+box(0,10.2,0,34,.3,37,"#263640",.4);
+for(let z=-16;z<=16;z+=5.3){
+box(0,8.17,z,31,.27,.32,dark,.65);
+box(0,9.69,z,31,.23,.35,steel,.7);
+for(let i=-14;i<15;i+=2)box(i,8.94,z,.15,2.45,.15,steel,.69,0,0,i%4===0?.91:-.91);
+for(let x of [-9,-3,3,9]){
+box(x,8.01,z,3.8,.115,.39,black,.4);box(x,7.925,z,3.6,.065,.283,"#e0f6ff",2)
+}}
+for(let x of [-6,6])box(x,10.012,0,2.1,.07,35,"#89b0be",2);
+for(let z of [-8,8]){
+box(0,7.36,z,29.3,.51,.42,amber,.66);
+box(0,7.69,z,29.3,.11,.51,black,.76);
+for(let i=-13;i<14;i+=1.2)box(i,7.34,z+.23,.27,.505,.027,"#59432c",.6,0,0,.45);
+box(-3,6.91,z,1.6,.61,1.02,amber,.82);
+cyl(-3,5.83,z,.044,1.67,.044,steel,.8);
+round(-3,4.99,z,.206,.36,.19,dark,.9)
+}
+box(0,2.48,-17,9,5,.3,"#1c2b35",.5);
+for(let i=0;i<18;i++)box(0,.15+i*.268,-16.79,8.65,.21,.16,"#52616a",.64);
+for(let x of [-4.6,4.6])box(x,2.5,-16.75,.24,5.2,.3,amber,.6);
+box(0,5.26,-16.7,9.4,.15,.3,"#c6e8ed",2);
+for(let z of [-13,-9,-5,0,5,10,14]){
+for(let x of [-14,14]){cyl(x,.55,z,.7,1.1,.7,"#355363",.64);for(let y of [.14,.58,1])cyl(x,y,z,.74,.064,.74,steel,.8)}
+}
+for(let i=0;i<3;i++){crate(9+i*1.5,0,-11,1.36);crate(-12+i*1.48,0,12,1.34);crate(9+i*1.5,0,12,1.32,"#485e68")}
+crate(10.5,1.36,-11,1.36);crate(-11.25,1.34,12,1.34);
+base3d(t);
+box(0,.12,-6,4.5,.24,3.6,steel,.8);
+cyl(0,.29,-6,3.35,.14,3.35,dark,.9);
+cyl(0,.374,-6,3.04,.046,3.04,"#5bd9e9",2);
+cyl(0,.41,-6,2.87,.05,2.87,"#3d515a",.85);
+for(let d of [-1,1]){
+box(d*1.98,2.04,-6,.36,4,.48,"#425967",.87);
+box(d*1.98,2.5,-5.75,.13,2.38,.029,"#76e4ff",2);
+box(d*1.98,.48,-6,.64,.85,.67,black,.78)
+}
+box(0,4.02,-6,4.32,.37,.61,dark,.81);
+box(0,3.81,-6,3.48,.06,.35,"#76e4ff",2);
+robot(st.active,0,-6,t*.32,.98,t,0,.45);
+for(let d of [-1,1])for(let i=0;i<3;i++){
+box(d*1.95,.016,-3.3+i*.55,.08,.03,.35,"#8dced4",.3)
+}
+ring(t);
+for(let i=0;i<3;i++){
+let x=-11+i*2.5;
+box(x,.11,-10,2.18,.22,3.3,dark,.7);
+box(x,.242,-8.51,2.08,.06,.13,"#95b8ef",2);
+box(x,2.01,-11.47,2.16,4,.18,"#344756",.6);
+for(let d of [-1,1])box(x+d*.97,2,-11.28,.11,3.95,.2,steel,.73);
+let owned=st.owned.map((n,j)=>n?j:-1).filter(j=>j>=0);
+if(i<owned.length)robot(owned[i],x,-10,0,.96,t+i,0,.24);
+else{box(x,1.66,-11.25,1.65,1.56,.14,"#19252c",.64);for(let j=0;j<4;j++)box(x,1.31+j*.21,-11.15,1.24,.07,.07,steel,.8)}
+}
+}
+function base3d(t){
+box(-9,.055,2,7.6,.11,8.2,"#394a51",.4);
+for(let d of [-1,1]){
+box(-9+d*3.77,.135,2,.096,.05,8.2,amber,.42);
+box(-9,.135,2+d*4.05,7.6,.05,.096,amber,.42)
+}
+box(-11.9,1.68,1.8,.29,3.36,7.6,"#263944",.6);
+box(-9,1.68,-1.7,6.1,3.36,.33,"#33434b",.65);
+for(let i=0;i<6;i++)box(-11.67,1.66,-1+i*1.17,.16,3.26,.092,steel,.6);
+box(-9,3.38,-1.42,6.2,.33,.41,amber,.65);
+box(-9,3.17,-1.4,5.6,.065,.22,"#ffe2ac",2);
+box(-8.6,.68,4.8,5.2,1.15,1.05,"#263f4c",.65);
+box(-8.6,1.31,4.8,5.36,.148,1.2,steel,.9);
+for(let i=0;i<5;i++){
+box(-10.6+i,.74,5.34,.844,.88,.062,"#354f5c",.66);
+box(-10.6+i,1.03,5.39,.31,.045,.059,white,.86)
+}
+for(let i=0;i<Math.min(5,st.up[0]);i++){
+box(-10.7+i,1.59,4.7,.74,.436,.33,black,.73);
+box(-10.7+i,1.61,4.875,.62,.31,.031,i%2?"#72c6cd":"#8caab9",2)
+}
+robot(st.active,-6.9,1.59,.48,1.06,t);
+for(let i=0;i<Math.min(4,st.up[1]);i++){
+let x=-10.89+(i%2)*1.5,z=-.3+Math.floor(i/2)*2.1;
+box(x,.68,z,1.16,1.2,1.32,"#455963",.8);
+cyl(x,1.64,z,.72,.95,.72,steel,.93);
+cyl(x,2.07,z,.81,.19,.81,amber,.67);
+box(x,1.06,z+.69,.55,.24,.04,"#83e3c2",2);
+box(x,2.33+sin(t*3+i)*.15,z,.18,.65,.18,white,.9)
+}
+if(st.up[2]){box(-10.97,2.05,3.4,1.2,3.7,1.12,dark,.65);for(let j=0;j<6;j++)box(-10.33,1+j*.41,3.4,.06,.21,.78,"#60c3df",2)}
+if(st.up[3]){cyl(-5.95,1.44,.15,.53,2.16,.53,"#864838",.28);cyl(-5.95,2.9,.15,.065,.86,.065,steel,.9)}
+if(st.up[4]){box(-9,3.74,2,7.7,.24,8.2,"#314651",.72);for(let d of [-1,1])box(-9+d*3.65,1.9,5.7,.21,3.8,.21,amber,.6)}
+if(st.up[5]){box(-8.7,2.35,-1.43,3.9,1.26,.18,"#131e25",.7);for(let j=-2;j<=2;j++)box(-8.7+j*.55,2.35,-1.31,.24,.82,.08,"#ed9f4b",2,0,0,.35)}
+}
+function ring(t){
+box(8,.42,0,7.1,.84,7.1,"#243641",.39);
+box(8,.873,0,7,.073,7,"#61737a",.25);
+box(8,.44,3.565,6.54,.46,.046,"#802e2b",.4);
+for(let d of [-1,1]){
+for(let q of [-1,1]){
+cyl(8+d*3.38,1.66,q*3.38,.188,2.22,.188,d<0?"#a84739":"#386d93",.72);
+round(8+d*3.38,2.79,q*3.38,.24,.24,.24,white,.9)
+}
+for(let j=0;j<3;j++){
+let c=["#b14b3c","#d8dbd2","#476989"][j];
+box(8+d*3.38,1.34+j*.44,0,.054,.054,6.76,c,.32);
+box(8,1.34+j*.44,d*3.38,6.76,.054,.054,c,.32)
+}}
+for(let i=0;i<3;i++)box(8,.138+i*.28,4.02-i*.19,2,.276,.48,steel,.71);
+let a=st.match?st.match.robot:6,b=st.match?(st.match.i+3)%18:5;
+robot(a,6.95+sin(t*3)*.13,0,PI/2,.83,t,0,.917,1);
+robot(b,9.05+cos(t*3)*.13,0,-PI/2,.83,t+2,0,.917,1)
+}
+function living(t){
+let n=0;
+for(let [x,z,r,s,c] of [[-2.7,6.1,1.15,2.6,"#a35732"],[4.2,-7.7,2.3,2.2,"#365c6d"],[-5.7,-5.3,1.5,1.8,"#b88c41"],[6,8.8,3.9,1.4,"#566776"],[-1.2,-12.3,3.7,1.55,"#a0683d"],[11.9,7.1,1.7,1.7,"#345367"]]){
+let p=t*.49+n*2.1;human(x+sin(p)*r,z+cos(p)*s,Math.atan2(cos(p)*r,-sin(p)*s),t*6.6+n,.73,c);n++
+}
+let a=t*.29;
+robot(7,2.45+sin(a)*.85,3.8+cos(a)*3.3,Math.atan2(.85*cos(a),-3.3*sin(a)),.86,t,.77);
+robot(9,-3.5+sin(a*.8)*.83,-7.4+cos(a*.8)*3.7,Math.atan2(.83*cos(a*.8),-3.7*sin(a*.8)),.88,t+1,.63);
+robot(3,10.3+sin(a)*1.71,-6.55+cos(a)*1.45,Math.atan2(1.71*cos(a),-1.45*sin(a)),.91,t+3,.65)
+}
+function markers(){
+let near=99;nearest=null;
+for(let s of stations){
+let [x,y,z]=project(s.x,s.y,s.z),d=Math.hypot(player.x-s.x,player.z-s.z);
+if(d<near&&d<5.2){nearest=s;near=d}
+s.el.style.display=z>.3&&x>30&&x<innerWidth-30&&y>95&&y<innerHeight-70?"flex":"none";
+s.el.style.left=x+"px";s.el.style.top=y+"px";s.el.querySelector("small").textContent=Math.round(d)+" m"
+}
+$("interact").style.display=nearest?"block":"none";
+if(nearest){$("interact").textContent="E  ·  "+nearest.name;$("interact").onclick=()=>openPanel(nearest.id)}
+}
+function resize(){
+let d=Math.min(1.6,devicePixelRatio||1);canvas.width=Math.floor(innerWidth*d);canvas.height=Math.floor(innerHeight*d)
+}
+resize();window.addEventListener("resize",resize);
+let last=performance.now();
+function frame(now){
+let dt=clamp((now-last)/1000,.001,.05);last=now;clock+=dt;
+if(!mode)move(dt);
+gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(.09,.14,.18,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+let aspect=canvas.width/canvas.height;
+let show=["bots","draw","result"].includes(mode);
+if(show){
+let mobile=innerWidth<620;
+let w=mobile?canvas.width:Math.floor(canvas.width*.43),h=mobile?Math.floor(canvas.height*.34):canvas.height;
+gl.viewport(mobile?Math.floor(canvas.width*.16):0,canvas.height-h,w,h);
+camera(0,1.64,Math.max(3,1.87/(w/h)),0,.017,w/h);
+box(0,-.14,0,40,.23,40,"#263640",-1);
+cyl(0,.011,0,3.06,.052,3.06,"#657780",.8);cyl(0,.045,0,2.92,.025,2.92,bots[preview][2],2);cyl(0,.066,0,2.83,.039,2.83,"#35434e",.9);
+robot(preview,0,0,sin(clock*.53)*.7,.98,clock,0,.09);
+flush()
+}else{
+let p=player;
+if(mode==="base")camera(-2.2,4.9,8.8,.72,.36,aspect);
+else if(mode==="league")camera(8,3.35,7.2,0,.19,aspect);
+else{
+let dist=zoom;
+let cx=p.x+sin(yaw)*dist*cos(pitch),cz=p.z+cos(yaw)*dist*cos(pitch);
+for(let i=.3;i<=zoom;i+=.12){
+let tx=p.x+sin(yaw)*i*cos(pitch),tz=p.z+cos(yaw)*i*cos(pitch);
+if(Math.abs(tx)>14.9||Math.abs(tz)>16.85||blocks.some(b=>Math.abs(tx-b[0])<b[2]&&Math.abs(tz-b[1])<b[3])){
+dist=Math.max(.65,i-.2);break
+}}
+cx=p.x+sin(yaw)*dist*cos(pitch);cz=p.z+cos(yaw)*dist*cos(pitch);
+camera(cx,1.42+dist*sin(pitch),cz,yaw,pitch,aspect)
+}
+hangar(clock);living(clock);
+human(p.x,p.z,p.a,p.walk,p.speed,"#8a492c",true);flush();
+if(!mode){markers();map()}
+}
+requestAnimationFrame(frame)
+}
+$("loading").style.display="none";requestAnimationFrame(frame)
+}catch(e){$("loading").textContent="Impossible d’initialiser le rendu 3D : "+e.message;console.error(e)}
+</script>
+</body>
+</html>
